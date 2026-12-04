@@ -3,15 +3,19 @@
 # python: 3.11.9
 # exit_code: 0
 # ---- stdout ----
-case 1 drop_writeback_rows -> AC1 ok=false red=true others_green=true
-case 2 drop_pool_conditions -> AC2 ok=false red=true others_green=true
-case 3 drop_matrix_rows -> AC2 ok=false red=true others_green=true
-case 4 drop_improvement_section -> AC3 ok=false red=true others_green=true
-case 5 loosen_review_window -> SLA ok=false red=true others_green=true
-case 6 drop_dict_codes -> DICT ok=false red=true others_green=true
+case 1 drop_writeback_rows -> AC1 ok=false red=true others_green=true changed=true
+case 2 drop_pool_conditions -> AC2 ok=false red=true others_green=true changed=true
+case 3 drop_matrix_rows -> AC2 ok=false red=true others_green=true changed=true
+case 4 drop_improvement_section -> AC3 ok=false red=true others_green=true changed=true
+case 5 loosen_review_window -> SLA+CONSIST ok=false red=true others_green=true changed=true
+case 6 drop_dict_codes -> DICT+CONSIST ok=false red=true others_green=true changed=true
+case 7 move_reversible_code -> CONSIST ok=false red=true others_green=true changed=true
+case 8 drift_cooling_days -> CONSIST ok=false red=true others_green=true changed=true
+case 9 drift_pool_tag -> CONSIST ok=false red=true others_green=true changed=true
+case 10 drift_review_days -> SLA+CONSIST ok=false red=true others_green=true changed=true
 restore -> all_ok=true
-cases: 6/6 expected
+cases: 10/10 expected
 repo_files_untouched=true
-NEGATIVE: PASS (6/6)
+NEGATIVE: PASS (10/10)
 # ---- stderr ----
 

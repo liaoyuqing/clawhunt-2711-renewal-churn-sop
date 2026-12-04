@@ -24,6 +24,7 @@ REJECT = 'reject'
 DEFAULT_COOLING_DAYS = 90
 COOLING_ENV = 'CHURN_COOLING_DAYS'
 POOL_TAG = 'return_lead'
+REVIEW_DAYS = 7
 
 
 @dataclass(frozen=True)

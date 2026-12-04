@@ -1,4 +1,5 @@
 '''pool_rules.decide 的用例：覆盖判定矩阵 M1-M6 与三条边界规则。'''
+import shutil
 import sys
 from datetime import date, datetime
 from pathlib import Path
@@ -7,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 
 import pytest
 
+import check_docs
 import pool_rules as pr
 
 CHURNED = date(2026, 3, 31)
@@ -134,3 +136,64 @@ def test_env_override_rejects_zero(monkeypatch):
     monkeypatch.setenv(pr.COOLING_ENV, '0')
     with pytest.raises(ValueError):
         pr.cooling_days_from_env()
+
+
+ROOT = Path(__file__).resolve().parents[1]
+WATCHED = (
+    'docs/writeback-checklist.md',
+    'docs/lead-pool-rules.md',
+    'docs/churn-review-template.md',
+    'tools/pool_rules.py',
+)
+
+
+def _copy_tree(dest):
+    for rel in WATCHED:
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, target)
+    return dest
+
+
+def test_consist_green_on_repo():
+    results = {item.code: item for item in check_docs.check_root(ROOT)}
+    assert results['CONSIST'].ok
+    assert results['CONSIST'].line.startswith(
+        'CONSIST doc_codes=8 code_codes=8 reversible_match=true'
+    )
+
+
+def test_consist_red_when_code_cooling_days_drift(tmp_path):
+    work = _copy_tree(tmp_path)
+    victim = work / 'tools' / 'pool_rules.py'
+    text = victim.read_text(encoding='utf-8')
+    victim.write_text(
+        text.replace('DEFAULT_COOLING_DAYS = 90', 'DEFAULT_COOLING_DAYS = 60'),
+        encoding='utf-8',
+    )
+    results = {item.code: item for item in check_docs.check_root(work)}
+    assert not results['CONSIST'].ok
+    assert results['AC1'].ok and results['AC2'].ok and results['AC3'].ok
+
+
+def test_consist_red_when_reversible_group_moves(tmp_path):
+    work = _copy_tree(tmp_path)
+    victim = work / 'tools' / 'pool_rules.py'
+    text = victim.read_text(encoding='utf-8').replace(
+        "frozenset(('RENT_UP', 'LOC_EXPAND', 'BIZ_DOWN', 'RELATION'))",
+        "frozenset(('LOC_EXPAND', 'BIZ_DOWN', 'RELATION'))",
+    )
+    victim.write_text(text, encoding='utf-8')
+    results = {item.code: item for item in check_docs.check_root(work)}
+    assert not results['CONSIST'].ok
+    assert results['DICT'].ok
+
+
+def test_sla_follows_code_review_days(tmp_path):
+    work = _copy_tree(tmp_path)
+    victim = work / 'tools' / 'pool_rules.py'
+    text = victim.read_text(encoding='utf-8')
+    victim.write_text(text.replace('REVIEW_DAYS = 7', 'REVIEW_DAYS = 10'), encoding='utf-8')
+    results = {item.code: item for item in check_docs.check_root(work)}
+    assert not results['SLA'].ok
+    assert not results['CONSIST'].ok

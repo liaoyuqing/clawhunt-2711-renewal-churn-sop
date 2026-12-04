@@ -4,10 +4,11 @@
 # exit_code: 0
 # ---- stdout ----
 AC1 writeback_fields=6 required_hit=4/4 ok=true
-AC2 pool_conditions=5 matrix_rows=6 ok=true
+AC2 pool_conditions=5 matrix_rows=6 matrix_cols=8 ok=true
 AC3 template_sections=reason,process,improvement items=4 ok=true
 DICT reason_codes=8 ok=true
 SLA review_days=7 ok=true
+CONSIST doc_codes=8 code_codes=8 reversible_match=true cooling_days=90 tag_match=true review_days=7 ok=true
 RESULT: PASS
 # ---- stderr ----
 

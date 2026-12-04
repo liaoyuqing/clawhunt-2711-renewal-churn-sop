@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | 流失复盘模板 | `docs/churn-review-template.md` | 三段式（原因 / 过程 / 可改进点）+ 原因字典 8 码值 + 7 日时限 |
 | 数据回写检查清单 | `docs/writeback-checklist.md` | 回写字段 6 项、事务边界、失败重试、幂等自证、执行前勾选、回写后 QC |
-| 线索池回流规则 | `docs/lead-pool-rules.md` | 入池条件 C1 ～ C5、判定矩阵 M1 ～ M6、90 天禁重复、判定接口 |
+| 线索池回流规则 | `docs/lead-pool-rules.md` | 入池条件 C1 ～ C5、判定矩阵 M1 ～ M6（C1/C2/C3/C5 四格逐行写清）、90 天禁重复、判定接口 |
 | 复盘结论同步口径 | `docs/supervisor-sync.md` | 同步时点、四块内容、规则回流触发条件、签字场景 |
 | 可逆原因样例 | `samples/sample-reversible.md` | 迁址流失，四项条件全满足，自动入池 |
 | 不可逆原因样例 | `samples/sample-irreversible.md` | 竞品挖角，人工复核；含一次回写失败与断点续跑 |
@@ -18,11 +18,11 @@
 
 | 文件 | 作用 |
 | --- | --- |
-| `tools/check_docs.py` | 机检三条 AC（回写字段数、入池条件与矩阵、模板三段），末行 `RESULT: PASS` / `RESULT: FAIL` |
-| `tools/negative_check.py` | 反向对照：6 处故意改坏 → 机检转红；未改坏的副本仍全绿；末行 `NEGATIVE: PASS (6/6)` |
+| `tools/check_docs.py` | 机检三条 AC（回写字段数、入池条件与矩阵、模板三段）+ 文档/代码一致性 `CONSIST`，末行 `RESULT: PASS` / `RESULT: FAIL` |
+| `tools/negative_check.py` | 反向对照：10 处故意改坏（文档 6 + `pool_rules.py` 4）→ 机检按预期转红；未改坏的副本仍全绿；末行 `NEGATIVE: PASS (10/10)` |
 | `tools/pool_rules.py` | 入池判定纯函数 `decide()`，四选一结果 + 阻塞条件编号 |
 | `tools/run_checks.py` | 依次跑三项检查，把真实输出写进 `docs/checks/*.log` |
-| `tests/test_pool_rules.py` | 18 条用例，覆盖 M1 ～ M6 与重复入池、非法码值、参数覆盖 |
+| `tests/test_pool_rules.py` | 22 条用例，覆盖 M1 ～ M6、重复入池、非法码值、参数覆盖，以及 CONSIST 的一致性/漂移用例 |
 | `docs/checks/*.log` | 真实运行日志（命令 / cwd / python / exit_code / 原始输出） |
 
 ## 怎么跑
@@ -41,15 +41,16 @@ python tools/run_checks.py          # 一次跑齐并刷新 docs/checks/*.log
 | AC | 判据 | 机检输出行 | 数据来源 |
 | --- | --- | --- | --- |
 | AC1 回写字段不少于 4 项 | 字段表行数 ≥ 4，且需求点名的四个字段都在 | `AC1 writeback_fields=6 required_hit=4/4 ok=true` | `docs/writeback-checklist.md` 第 1 节 |
-| AC2 写明重新入池条件 | 条件表 ≥ 5 行、判定矩阵 ≥ 6 行，且每行有判定式 | `AC2 pool_conditions=5 matrix_rows=6 ok=true` | `docs/lead-pool-rules.md` 第 1、2 节 |
+| AC2 写明重新入池条件 | 条件表 ≥ 5 行、判定矩阵 ≥ 6 行且 ≥ 8 列（C1/C2/C3/C5 逐格写清） | `AC2 pool_conditions=5 matrix_rows=6 matrix_cols=8 ok=true` | `docs/lead-pool-rules.md` 第 1、2 节 |
 | AC3 模板含原因/过程/可改进点 | 三段标题按 1→2→3 顺序出现，改进项 ≥ 3 条 | `AC3 template_sections=reason,process,improvement items=4 ok=true` | `docs/churn-review-template.md` 第 1 ～ 3 节 |
 
-另有两项一致性检查（不属 AC，但缺了就会让上文失真）：
+另有三项一致性检查（不属 AC，但缺了就会让上文失真）：
 
 | 检查 | 输出行 | 含义 |
 | --- | --- | --- |
 | 原因字典 | `DICT reason_codes=8 ok=true` | 码值表不少于 8 个码值，够支撑归因 |
 | 复盘时限 | `SLA review_days=7 ok=true` | 模板写明「流失确认后 7 个自然日内完成」 |
+| 文档 vs 代码 | `CONSIST doc_codes=8 code_codes=8 reversible_match=true cooling_days=90 tag_match=true review_days=7 ok=true` | 模板「可逆性」列与 `pool_rules.REVERSIBLE` / `CONDITIONAL` 双向比对，并核对冷却天数 90、入池标签 `return_lead`、复盘时限 7 天；文档与代码任何一侧改了另一侧没跟上即转红 |
 
 ## 关键设计取舍
 
@@ -65,7 +66,7 @@ python tools/run_checks.py          # 一次跑齐并刷新 docs/checks/*.log
 ## 边界与未覆盖
 
 - 不实现真实回写接口：字段名与幂等键是**契约**，落库需要后端工单配合；本仓库不连任何数据库。
-- 不接真实字典服务：原因字典以 Markdown 表为准，机检直接读文档；改字典需同步改 `tools/check_docs.py` 的 `MIN_DICT_CODES` 之下限判断（下限不变则无需改）。
+- 不接真实字典服务：原因字典以 Markdown 表为准，机检直接读文档；改字典必须同步改 `tools/pool_rules.py` 的 `REVERSIBLE` / `CONDITIONAL`，否则 `CONSIST` 会转红（这条正是第 2 轮返修补上的：只读文档的机检会让文档与代码各说各话）。
 - 不接工作流引擎：审批用字段记录，没有待办、没有提醒；提醒依赖外部调度。
 - 账号级指标（会员名称、真实联系人）一律不出现：样例为编造数据，只用 `member_id` / `churn_case_id` 引用。
 
