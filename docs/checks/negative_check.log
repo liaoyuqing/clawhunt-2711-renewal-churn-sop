@@ -1,0 +1,17 @@
+# cmd: python tools/negative_check.py
+# cwd: C:\tmp\v2711
+# python: 3.11.9
+# exit_code: 0
+# ---- stdout ----
+case 1 drop_writeback_rows -> AC1 ok=false red=true others_green=true
+case 2 drop_pool_conditions -> AC2 ok=false red=true others_green=true
+case 3 drop_matrix_rows -> AC2 ok=false red=true others_green=true
+case 4 drop_improvement_section -> AC3 ok=false red=true others_green=true
+case 5 loosen_review_window -> SLA ok=false red=true others_green=true
+case 6 drop_dict_codes -> DICT ok=false red=true others_green=true
+restore -> all_ok=true
+cases: 6/6 expected
+repo_files_untouched=true
+NEGATIVE: PASS (6/6)
+# ---- stderr ----
+

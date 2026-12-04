@@ -1,0 +1,9 @@
+# cmd: python -m pytest tests/test_pool_rules.py -q
+# cwd: C:\tmp\v2711
+# python: 3.11.9
+# exit_code: 0
+# ---- stdout ----
+..................                                                       [100%]
+18 passed in 0.27s
+# ---- stderr ----
+
