@@ -103,7 +103,7 @@ def check_root(root):
     doc_tag = tag_hit.group(1) if tag_hit else ''
     tag_match = doc_tag == rules.POOL_TAG
     doc_codes = len(doc_rev) + len(doc_cond)
-    okc = ((rev_match and doc_cooling == int(rules.DEFAULT_COOLING_DAYS) and tag_match
+    okc = ((rev_match and doc_cooling == int(rules.COOLING_DAYS) and tag_match
             and days == rule_days and doc_codes == len(code_all)))
     low = lambda flag: str(flag).lower()
     return [

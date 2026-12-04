@@ -62,7 +62,7 @@ def move_reversible_code(text):
 
 
 def drift_cooling_days(text):
-    return text.replace('DEFAULT_COOLING_DAYS = 90', 'DEFAULT_COOLING_DAYS = 60')
+    return text.replace('COOLING_DAYS = 90', 'COOLING_DAYS = 60')
 
 
 def drift_pool_tag(text):

@@ -182,7 +182,7 @@ def test_consist_red_when_code_cooling_days_drift(tmp_path):
     victim = work / 'tools' / 'pool_rules.py'
     text = victim.read_text(encoding='utf-8')
     victim.write_text(
-        text.replace('DEFAULT_COOLING_DAYS = 90', 'DEFAULT_COOLING_DAYS = 60'),
+        text.replace('COOLING_DAYS = 90', 'COOLING_DAYS = 60'),
         encoding='utf-8',
     )
     results = {item.code: item for item in check_docs.check_root(work)}

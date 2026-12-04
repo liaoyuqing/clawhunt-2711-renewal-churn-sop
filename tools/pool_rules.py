@@ -18,7 +18,7 @@ SETTLED_DEPOSIT = frozenset(('refunded', 'waived'))
 
 AUTO, WAIT, REVIEW, REJECT = 'auto_enter', 'wait', 'manual_review', 'reject'
 
-DEFAULT_COOLING_DAYS = 90
+COOLING_DAYS = 90
 COOLING_ENV = 'CHURN_COOLING_DAYS'
 COOLING_MIN_DAYS = 1
 COOLING_MAX_DAYS = 365
@@ -50,7 +50,7 @@ def cooling_days_from_env():
     '''冷却期参数：默认 90 天，可用环境变量覆盖；非整数或越界直接抛 ConfigError。'''
     raw = os.environ.get(COOLING_ENV)
     if raw is None or raw.strip() == '':
-        return DEFAULT_COOLING_DAYS
+        return COOLING_DAYS
     return _parse_cooling_days(raw, COOLING_ENV)
 
 
