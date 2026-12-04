@@ -8,7 +8,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from collections import namedtuple
 from datetime import date, timedelta
 
 REVERSIBLE = frozenset(('RENT_UP', 'LOC_EXPAND', 'BIZ_DOWN', 'RELATION'))
@@ -16,54 +16,47 @@ CONDITIONAL = frozenset(('SVC_SLA', 'COMPETE', 'SPACE_FIT', 'OTHER'))
 ALL_CODES = REVERSIBLE | CONDITIONAL
 SETTLED_DEPOSIT = frozenset(('refunded', 'waived'))
 
-AUTO = 'auto_enter'
-WAIT = 'wait'
-REVIEW = 'manual_review'
-REJECT = 'reject'
+AUTO, WAIT, REVIEW, REJECT = 'auto_enter', 'wait', 'manual_review', 'reject'
 
 DEFAULT_COOLING_DAYS = 90
 COOLING_ENV = 'CHURN_COOLING_DAYS'
+COOLING_MIN_DAYS = 1
+COOLING_MAX_DAYS = 365
 POOL_TAG = 'return_lead'
 REVIEW_DAYS = 7
 
 
-@dataclass(frozen=True)
-class Decision:
-    decision: str
-    blocking: tuple
-    cooling_until: object
-    tag: object
+class ConfigError(ValueError):
+    '''配置值不可解析或越界：消息必须带来源名与允许区间，不做兜底。'''
+    pass
 
 
-def cooling_days_from_env():
-    '''冷却期参数：默认 90 天，可用环境变量覆盖；非法值直接抛错，不静默回落。'''
-    raw = os.environ.get(COOLING_ENV)
-    if raw is None or raw.strip() == '':
-        return DEFAULT_COOLING_DAYS
+Decision = namedtuple('Decision', 'decision blocking cooling_until tag')
+
+
+def _parse_cooling_days(raw, source):
+    '''校验冷却天数：必须是 [1, 365] 的整数，否则抛 ConfigError。'''
     try:
-        value = int(raw.strip())
-    except ValueError:
-        raise ValueError(COOLING_ENV + ' must be a positive integer, got ' + repr(raw))
-    if value <= 0:
-        raise ValueError(COOLING_ENV + ' must be a positive integer, got ' + repr(raw))
+        value = int(str(raw).strip())
+    except (TypeError, ValueError):
+        value = None
+    if value is None or not COOLING_MIN_DAYS <= value <= COOLING_MAX_DAYS:
+        raise ConfigError('%s must be an integer in [%d, %d], got %r'
+                          % (source, COOLING_MIN_DAYS, COOLING_MAX_DAYS, raw))
     return value
 
 
-def decide(
-    *,
-    reason_code,
-    churned_on,
-    today,
-    balance_cents,
-    deposit_refund_state,
-    recontact_ok=False,
-    new_contact_id=None,
-    improvement_evidence_id=None,
-    approval_by=None,
-    approval_at=None,
-    re_entered_at=None,
-    cooling_days=None,
-):
+def cooling_days_from_env():
+    '''冷却期参数：默认 90 天，可用环境变量覆盖；非整数或越界直接抛 ConfigError。'''
+    raw = os.environ.get(COOLING_ENV)
+    if raw is None or raw.strip() == '':
+        return DEFAULT_COOLING_DAYS
+    return _parse_cooling_days(raw, COOLING_ENV)
+
+
+def decide(*, reason_code, churned_on, today, balance_cents, deposit_refund_state,
+           recontact_ok=False, new_contact_id=None, improvement_evidence_id=None,
+           approval_by=None, approval_at=None, re_entered_at=None, cooling_days=None):
     '''返回 Decision；非法原因码抛 ValueError，不做兜底。'''
     if reason_code not in ALL_CODES:
         raise ValueError('reason_code not in dictionary: ' + str(reason_code))
@@ -71,9 +64,8 @@ def decide(
         if not isinstance(value, date):
             raise TypeError(name + ' must be a date')
 
-    cooling = cooling_days_from_env() if cooling_days is None else int(cooling_days)
-    if cooling <= 0:
-        raise ValueError('cooling_days must be a positive integer')
+    cooling = (cooling_days_from_env() if cooling_days is None
+               else _parse_cooling_days(cooling_days, 'cooling_days'))
     cooling_until = churned_on + timedelta(days=cooling)
 
     # C2 应收与押金：欠款一律拒绝，且先于冷却期判断

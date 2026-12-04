@@ -22,7 +22,7 @@
 | `tools/negative_check.py` | 反向对照：10 处故意改坏（文档 6 + `pool_rules.py` 4）→ 机检按预期转红；未改坏的副本仍全绿；末行 `NEGATIVE: PASS (10/10)` |
 | `tools/pool_rules.py` | 入池判定纯函数 `decide()`，四选一结果 + 阻塞条件编号 |
 | `tools/run_checks.py` | 依次跑三项检查，把真实输出写进 `docs/checks/*.log` |
-| `tests/test_pool_rules.py` | 22 条用例，覆盖 M1 ～ M6、重复入池、非法码值、参数覆盖，以及 CONSIST 的一致性/漂移用例 |
+| `tests/test_pool_rules.py` | 27 条用例，覆盖 M1 ～ M6、重复入池、非法码值、冷却参数 1 ～ 365 校验（0 / -1 / abc / 366 均抛 `ConfigError`），以及 CONSIST 的一致性/漂移用例 |
 | `docs/checks/*.log` | 真实运行日志（命令 / cwd / python / exit_code / 原始输出） |
 
 ## 怎么跑
@@ -34,7 +34,7 @@ python -m pytest tests/test_pool_rules.py -q
 python tools/run_checks.py          # 一次跑齐并刷新 docs/checks/*.log
 ```
 
-环境：Python 3.11.9、pytest 8.x。脚本只用标准库（`re` / `pathlib` / `hashlib` / `tempfile` / `subprocess`），不读环境变量、不写网络。
+环境：Python 3.11.9、pytest 8.x。脚本只用标准库（`re` / `pathlib` / `hashlib` / `tempfile` / `subprocess`），不写网络。唯一读取的环境变量是 `CHURN_COOLING_DAYS`（只被 `pool_rules.cooling_days_from_env()` 读），值必须是 1 ～ 365 的整数，非整数或越界抛 `ConfigError`，不回落到默认 90 天。
 
 ## 三条验收标准怎么被机检覆盖
 

@@ -138,6 +138,20 @@ def test_env_override_rejects_zero(monkeypatch):
         pr.cooling_days_from_env()
 
 
+@pytest.mark.parametrize('bad', ['0', '-1', 'abc', '366'])
+def test_env_override_rejects_out_of_range(monkeypatch, bad):
+    monkeypatch.setenv(pr.COOLING_ENV, bad)
+    with pytest.raises(pr.ConfigError) as err:
+        pr.cooling_days_from_env()
+    assert pr.COOLING_ENV in str(err.value)
+    assert '[1, 365]' in str(err.value)
+
+
+def test_explicit_cooling_days_out_of_range_raises():
+    with pytest.raises(pr.ConfigError):
+        pr.decide(**base(cooling_days=0))
+
+
 ROOT = Path(__file__).resolve().parents[1]
 WATCHED = (
     'docs/writeback-checklist.md',

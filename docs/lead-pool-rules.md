@@ -7,7 +7,7 @@
 
 | 编号 | 条件 | 判定式（可直接实现） | 参数 / 字段来源 |
 | --- | --- | --- | --- |
-| C1 | 冷却期已满 | `today >= churned_on + COOLING_DAYS` | `COOLING_DAYS = 90`，可用环境变量 `CHURN_COOLING_DAYS` 覆盖；非正整数直接抛错，不静默回落 |
+| C1 | 冷却期已满 | `today >= churned_on + COOLING_DAYS` | `COOLING_DAYS = 90`，可用环境变量 `CHURN_COOLING_DAYS` 覆盖；必须是 1 ～ 365 的整数，非整数或越界抛 `ConfigError`（消息带变量名与允许区间），不静默回落 |
 | C2 | 应收与押金已结清 | `balance_cents == 0` 且 `deposit_refund_state ∈ {refunded, waived}` | `billing.balance_cents`、`lease.deposit_refund_state` |
 | C3 | 关系可重启 | `new_contact_id is not null` 或 `recontact_ok is true` | 联系人表 + 触达记录（原对接人已变更，或原对接人明确表示可再接触） |
 | C4 | 原因可逆，或已有改进证据 | `reason_code ∈ REVERSIBLE`，或 `improvement_evidence_id is not null` | 原因字典码值 + 可改进点证据编号 |
@@ -50,7 +50,7 @@
 
 - 每条 `manual_review` 与 `reject` 都要写拒绝原因码（`C2` / `C3` / `C4` / `C5` / `DUP_WINDOW`），按月汇总给运营主管。
 - 若某主因码连续两个月出现「可逆但复核未通过」，视为续约预警规则的漏判样本，需回到 `docs/churn-review-template.md` 第 4 段做规则调整。
-- 冷却期参数调整（`CHURN_COOLING_DAYS`）属于规则变更，必须与原因字典版本号一起记录，旧案例不回溯重算。
+- 冷却期参数调整（`CHURN_COOLING_DAYS`）属于规则变更，取值范围锁定 1 ～ 365 天，越界或非整数一律拒绝启动（`ConfigError`），不做兜底；变更必须与原因字典版本号一起记录，旧案例不回溯重算。
 
 ## 5. 可直接调用的判定接口（纯函数）
 

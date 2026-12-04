@@ -1,9 +1,9 @@
 # cmd: python -m pytest tests/test_pool_rules.py -q
-# cwd: C:\tmp\v2711
+# cwd: E:\AI接单\Clawhunt\delivery\work\2711\clean
 # python: 3.11.9
 # exit_code: 0
 # ---- stdout ----
-......................                                                   [100%]
-22 passed in 0.44s
+...........................                                              [100%]
+27 passed in 0.54s
 # ---- stderr ----
 
